@@ -1147,14 +1147,16 @@ class Driver(BaseDriver):
         self._emit_slots_update()
 
     def _build_ams_info(self) -> dict[str, Any]:
-        tray_slots = [slot for slot in self._slots if slot.get("slot_kind") == "tray"]
-        tray_groups: dict[int, int] = {}
-        for slot in tray_slots:
+        # Core treats an explicit ams_units list as the complete set of active
+        # slot groups. Include toolheads (normally group 0) as well as trays,
+        # otherwise their slot rows are immediately marked inactive.
+        slot_groups: dict[int, int] = {}
+        for slot in self._slots:
             ams_id, _tray_id = self._slot_to_ids(str(slot.get("slot_index", "0-0")))
-            tray_groups[ams_id] = tray_groups.get(ams_id, 0) + 1
+            slot_groups[ams_id] = slot_groups.get(ams_id, 0) + 1
 
         return {
-            "ams_count": len(tray_groups),
+            "ams_count": len(slot_groups),
             "ams_type": "Moonraker",
             "slot_count": len(self._slots),
             "external_spool": False,
@@ -1166,7 +1168,7 @@ class Driver(BaseDriver):
                     "temp": None,
                     "serial": "moonraker",
                 }
-                for ams_id, tray_count in sorted(tray_groups.items())
+                for ams_id, tray_count in sorted(slot_groups.items())
             ],
         }
 

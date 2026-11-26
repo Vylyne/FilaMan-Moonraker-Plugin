@@ -8,7 +8,7 @@ Driver plugin for FilaMan that forwards spool assignments to Moonraker's
 - Set active spool in Moonraker via `/server/filaman/spool_id`
 - Auto-discover toolheads from Moonraker printer objects
 - Auto-discover tray/AMS slots when Moonraker exposes AFC/MMU data
-- If Moonraker exposes no tray data, no tray slots are created
+- Optional virtual tray fallback through `slot_count`; set it to 1 for a toolchanger
 - Provide slot state in driver health for the existing spool assignment UI
 - Optional macro execution per slot (`tray_macros` mode)
 - Supports `assign_pending_spool()` for FilaMan auto-assign flows
@@ -59,9 +59,20 @@ Driver plugin for FilaMan that forwards spool assignments to Moonraker's
 
 ## Slot discovery
 
+For a toolchanger with independent extruders, use `mode: toolhead_only`,
+`slot_count: 1`, and leave `slot_targets` and the slot-sensor overrides empty.
+The driver discovers every real extruder independently of `slot_count`.
+Values above one enable virtual tray fallback and do not specify a tool count.
+The Moonraker component's tool-macro synchronization imports `T0.spool_id`,
+`T1.spool_id`, etc. into its per-extruder map, which this driver reads.
+
+Version 0.2.6 includes toolhead groups in `ams_info.ams_units` alongside tray
+groups. FilaMan core uses this list to keep reported slot groups active.
+Earlier versions could report toolheads in health while hiding their cards.
+
 - Toolheads are discovered from Moonraker printer objects (`extruder`, `extruder1`, ...).
 - Tray slots are discovered only when Moonraker exposes AFC/MMU objects or config.
-- If no tray-related objects are present, only toolhead slots are shown.
+- If no tray-related objects are present and `slot_count` is 1, only toolhead slots are shown.
 - `slot_targets` overrides auto-discovery (manual mode).
 
 ## Auto-assign confirmation
@@ -143,6 +154,11 @@ slot and overwrite its real assignment.
 - `{tray_id}`
 - `{material_type}`
 - `{color}`
+
+## Local checks
+
+Run `py -3.14 tests/test_slot_sensor.py` and
+`py -3.14 tests/test_toolhead_groups.py` without a FilaMan installation.
 
 ## Requirements
 
